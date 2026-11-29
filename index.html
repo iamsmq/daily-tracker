@@ -262,6 +262,60 @@
             opacity: .05;
         }
         body.theme-dark .app-watermark { opacity: .08; filter: invert(1) brightness(1.6); }
+
+        /* ---------- Apple design language (appended last; wins the cascade) ---------- */
+        :root {
+            --radius: 18px;
+            --radius-ctl: 12px;
+            --shadow-sm: 0 1px 2px rgba(0,0,0,.04), 0 4px 14px -6px rgba(0,0,0,.10);
+            --shadow-md: 0 10px 34px -14px rgba(0,0,0,.22), 0 3px 12px -8px rgba(0,0,0,.12);
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Helvetica Neue", Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            letter-spacing: -0.01em;
+        }
+        h1, h2, h3 { letter-spacing: -0.022em; }
+        body:not(.theme-dark) {
+            background:
+                radial-gradient(1200px 680px at 50% -12%, #ffffff, transparent 62%),
+                linear-gradient(180deg, #f5f5f7 0%, #ececf0 100%);
+            background-attachment: fixed;
+        }
+        /* Rounder surfaces + controls (Apple uses generous radii) */
+        .rounded-md { border-radius: var(--radius-ctl) !important; }
+        .rounded-lg { border-radius: var(--radius) !important; }
+        input, select, textarea { border-radius: 10px !important; }
+        /* Primary near-black actions become Apple pills */
+        button.bg-\[\#111111\] { border-radius: 980px !important; }
+        /* Flatter, calmer Apple header */
+        .app-header { background: linear-gradient(180deg, #2c2c2e 0%, #1d1d1f 100%) !important; }
+        .app-header::after { opacity: .45; }
+        .app-header #sign-out-btn, .app-header #theme-toggle-btn { border-radius: 980px; }
+        /* Segmented nav */
+        .tab-btn { border-radius: 10px; }
+        .tab-btn.active { background-color: #1d1d1f !important; }
+        /* Soft neutral focus ring (keeps the black/white brand, not blue) */
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #1d1d1f !important;
+            box-shadow: 0 0 0 4px rgba(0,0,0,.08) !important;
+        }
+        body.theme-dark input:focus, body.theme-dark select:focus, body.theme-dark textarea:focus {
+            border-color: #f5f5f7 !important;
+            box-shadow: 0 0 0 4px rgba(255,255,255,.12) !important;
+        }
+        /* Ribbon corners track the new control radius */
+        .rmb-ribbon { border-top-left-radius: var(--radius-ctl); border-top-right-radius: var(--radius-ctl); }
+
+        /* ---------- Modal (claims edit) ---------- */
+        .op-modal { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+        .op-modal.hidden { display: none; }
+        .op-modal-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,.4); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: opFade .2s ease; }
+        .op-modal-card { position: relative; width: 100%; max-width: 32rem; animation: opPop .22s cubic-bezier(.2,.8,.2,1); }
+        @keyframes opFade { from { opacity: 0 } to { opacity: 1 } }
+        @keyframes opPop { from { opacity: 0; transform: translateY(10px) scale(.98) } to { opacity: 1; transform: none } }
     </style>
 </head>
 <body class="p-4 sm:p-6 md:p-8">
@@ -270,6 +324,49 @@
 
     <!-- Notification Area (always present, outside the auth gate) -->
     <div id="toast-container" class="fixed top-5 right-5 z-50"></div>
+
+    <!-- Claim edit modal -->
+    <div id="claim-edit-modal" class="op-modal hidden" role="dialog" aria-modal="true" aria-label="Edit claim">
+        <div class="op-modal-backdrop" data-close="1"></div>
+        <div class="op-modal-card bg-white rounded-lg shadow-md p-6">
+            <h3 class="text-lg font-semibold text-[#111111] mb-4">Edit claim</h3>
+            <input type="hidden" id="claim-edit-id">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 mb-1">Date</label>
+                    <input type="date" id="claim-edit-date" class="block w-full rounded-md border-gray-300 shadow-sm text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 mb-1">Emp #</label>
+                    <input type="text" id="claim-edit-emp" class="block w-full rounded-md border-gray-300 shadow-sm text-sm" placeholder="e.g., 10452">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 mb-1">Section</label>
+                    <input type="text" id="claim-edit-section" list="section-options" class="block w-full rounded-md border-gray-300 shadow-sm text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 mb-1">Location</label>
+                    <select id="claim-edit-site" class="block w-full rounded-md border-gray-300 shadow-sm text-sm"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 mb-1">Place / vendor</label>
+                    <input type="text" id="claim-edit-place" list="claim-location-options" class="block w-full rounded-md border-gray-300 shadow-sm text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 mb-1">Expense for</label>
+                    <input type="text" id="claim-edit-expense" class="block w-full rounded-md border-gray-300 shadow-sm text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 mb-1">Amount</label>
+                    <input type="number" step="0.01" min="0" id="claim-edit-amount" class="block w-full rounded-md border-gray-300 shadow-sm text-sm">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 mt-5">
+                <button type="button" id="claim-edit-cancel" class="py-2 px-4 text-sm font-medium rounded-md bg-gray-200 text-gray-700 hover:bg-gray-300">Cancel</button>
+                <button type="button" id="claim-edit-save" class="py-2 px-5 text-sm font-medium rounded-md text-white bg-[#111111] hover:bg-opacity-90">Save changes</button>
+            </div>
+        </div>
+    </div>
 
     <!-- Login Screen -->
     <div id="login-screen" class="hidden min-h-[70vh] flex items-center justify-center">
@@ -749,31 +846,17 @@
 
             <div id="official-claims-section">
             <div class="bg-white p-6 shadow-md rounded-lg mb-8">
-                <h2 class="text-xl font-semibold text-[#111111] mb-4">Log Approved Claim</h2>
-                <form id="add-claim-form" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div>
-                        <label for="new-claim-date" class="block text-sm font-medium text-gray-700">Date</label>
-                        <input type="date" id="new-claim-date" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-[#374151] focus:ring-[#374151] sm:text-sm" required>
-                    </div>
-                    <div>
-                        <label for="new-claim-location" class="block text-sm font-medium text-gray-700">Place / vendor</label>
-                        <input type="text" id="new-claim-location" list="claim-location-options" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-[#374151] focus:ring-[#374151] sm:text-sm" placeholder="e.g., Fuel station, garage" required>
-                        <datalist id="claim-location-options"></datalist>
-                    </div>
-                    <div>
-                        <label for="new-claim-expense" class="block text-sm font-medium text-gray-700">Expense for</label>
-                        <input type="text" id="new-claim-expense" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-[#374151] focus:ring-[#374151] sm:text-sm" placeholder="e.g., Fuel, vehicle repair" required>
-                    </div>
-                    <div>
-                        <label for="new-claim-amount" class="block text-sm font-medium text-gray-700">Amount</label>
-                        <input type="number" step="0.01" min="0" id="new-claim-amount" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-[#374151] focus:ring-[#374151] sm:text-sm" placeholder="0.00" required>
-                    </div>
-                    <div>
-                        <label for="new-claim-site" class="block text-sm font-medium text-gray-700">Location</label>
-                        <select id="new-claim-site" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-[#374151] focus:ring-[#374151] sm:text-sm"></select>
-                    </div>
-                    <div class="md:col-span-2 lg:col-span-4 flex justify-end">
-                        <button type="submit" class="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-[#111111] hover:bg-opacity-90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#374151]">Add Claim</button>
+                <div class="flex items-baseline justify-between flex-wrap gap-2 mb-3">
+                    <h2 class="text-xl font-semibold text-[#111111]">Log Approved Claim(s)</h2>
+                    <p class="text-sm text-gray-500">Add one or many rows, then save them together.</p>
+                </div>
+                <form id="add-claim-form">
+                    <div id="claim-entry-rows" class="space-y-3"></div>
+                    <datalist id="claim-location-options"></datalist>
+                    <datalist id="section-options"></datalist>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mt-4">
+                        <button type="button" id="add-claim-row" class="inline-flex items-center gap-1 py-2 px-3 text-sm font-medium rounded-md bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300">+ Add another row</button>
+                        <button type="submit" class="inline-flex justify-center py-2 px-5 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-[#111111] hover:bg-opacity-90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#374151]">Save all claims</button>
                     </div>
                 </form>
             </div>
@@ -815,6 +898,8 @@
                     <thead>
                         <tr>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-[#111111] uppercase tracking-wider">Date</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-[#111111] uppercase tracking-wider">Emp #</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-[#111111] uppercase tracking-wider">Section</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-[#111111] uppercase tracking-wider">Place</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-[#111111] uppercase tracking-wider">Location</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-[#111111] uppercase tracking-wider">Expense for</th>
@@ -825,7 +910,7 @@
                     <tbody id="claims-table-body" class="bg-white divide-y divide-gray-200"></tbody>
                     <tfoot>
                         <tr class="bg-gray-50 font-semibold text-[#111111]">
-                            <td class="px-6 py-3 text-sm" colspan="4">Total (<span id="claims-count">0</span> shown)</td>
+                            <td class="px-6 py-3 text-sm" colspan="6">Total (<span id="claims-count">0</span> shown)</td>
                             <td class="px-6 py-3 text-sm text-right" id="claims-total">0.00</td>
                             <td></td>
                         </tr>
@@ -976,7 +1061,7 @@
         let scheduleData = {}; // { "08:00": "plan text", ... } — one fixed recurring schedule
         let scheduleStatus = { date: '', done: {} }; // per-day completion ticks; resets when the date changes
         let templatesData = []; // [{ id, title, body }]
-        let claimsData = []; // [{ id, date, location, expenseFor, amount }]
+        let claimsData = []; // [{ id, date, empNo, section, location, locationId, expenseFor, amount }]
         let expensesData = []; // [{ id, date, name, source, recur, amount }] — personal expenses
         let expenseFilters = { search: '', source: 'All', from: '', to: '' };
         let contactsData = []; // [{ id, name, role, phone, email, comments:[{text,timestamp,done}] }]
@@ -1427,12 +1512,12 @@
         const refreshLocationSelectors = () => {
             const g = document.getElementById('new-gap-location');
             const r = document.getElementById('new-reminder-location');
-            const c = document.getElementById('new-claim-site');
             const ap = document.getElementById('new-approval-location');
             const vl = document.getElementById('new-vault-location');
             if (g) fillLocationSelect(g, g.value || '', { none: true, noneLabel: 'No location' });
             if (r) fillLocationSelect(r, r.value || '', { none: true, noneLabel: 'No location' });
-            if (c) fillLocationSelect(c, c.value || '', { none: true, noneLabel: 'No location' });
+            // Claims use one site dropdown per entry row; keep each in sync, preserving selections.
+            document.querySelectorAll('#claim-entry-rows .ce-site').forEach(sel => fillLocationSelect(sel, sel.value || '', { none: true, noneLabel: 'No location' }));
             if (ap) fillLocationSelect(ap, ap.value || '', { none: true, noneLabel: 'No location' });
             if (vl) fillLocationSelect(vl, vl.value || '', { none: true, noneLabel: 'No location' });
             const gf = document.getElementById('gaps-location-filter');
@@ -1669,9 +1754,9 @@
             }));
             claimsData.forEach(c => items.push({
                 kind: 'Claim', tab: 'claims', title: c.expenseFor || '(claim)',
-                snippet: [c.date, c.location, fmtAmount(c.amount)].filter(Boolean).join(' · '),
+                snippet: [c.date, c.empNo ? `Emp ${c.empNo}` : '', c.section, c.location, fmtAmount(c.amount)].filter(Boolean).join(' · '),
                 locationId: c.locationId, tags: [],
-                hay: [c.expenseFor, c.location, c.date].join(' ').toLowerCase()
+                hay: [c.expenseFor, c.location, c.date, c.empNo, c.section].join(' ').toLowerCase()
             }));
             approvalsData.forEach(a => items.push({
                 kind: 'Approval', tab: 'approvals', title: a.title || '(approval)',
@@ -2288,11 +2373,24 @@
                 if (claimFilters.from && (c.date || '') < claimFilters.from) return false;
                 if (claimFilters.to && (c.date || '') > claimFilters.to) return false;
                 if (s) {
-                    const hay = `${c.expenseFor || ''} ${c.location || ''}`.toLowerCase();
+                    const hay = `${c.expenseFor || ''} ${c.location || ''} ${c.empNo || ''} ${c.section || ''}`.toLowerCase();
                     if (!hay.includes(s)) return false;
                 }
                 return true;
             });
+        };
+
+        // A claim counts as a "wash" when its expense mentions wash. Flag when one emp # has >2 in a month.
+        const isWashClaim = (c) => /wash/i.test(c.expenseFor || '');
+        const washMonthKey = (c) => `${(c.empNo || '').trim().toLowerCase()}|${(c.date || '').slice(0, 7)}`;
+        const computeWashCounts = () => {
+            const m = {};
+            claimsData.forEach(c => {
+                if (isWashClaim(c) && (c.empNo || '').trim() && (c.date || '')) {
+                    const k = washMonthKey(c); m[k] = (m[k] || 0) + 1;
+                }
+            });
+            return m;
         };
 
         const renderClaims = () => {
@@ -2305,21 +2403,41 @@
             claimLocationFilter.value = locations.includes(prev) || prev === 'All' ? prev : 'All';
             claimFilters.location = claimLocationFilter.value;
 
+            // Section autocomplete from existing entries
+            const sectionDl = document.getElementById('section-options');
+            if (sectionDl) {
+                const sections = [...new Set(claimsData.map(c => c.section).filter(Boolean))].sort();
+                sectionDl.innerHTML = sections.map(sname => `<option value="${esc(sname)}"></option>`).join('');
+            }
+
+            const washCounts = computeWashCounts();
+
             // Rows, newest date first
             const rows = getFilteredClaims().slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
             claimsTableBody.innerHTML = '';
             if (rows.length === 0) {
-                claimsTableBody.innerHTML = `<tr><td colspan="6" class="px-6 py-6 text-sm text-gray-500 text-center">No claims match these filters. Log one above, or clear the filters.</td></tr>`;
+                claimsTableBody.innerHTML = `<tr><td colspan="8" class="px-6 py-6 text-sm text-gray-500 text-center">No claims match these filters. Log one above, or clear the filters.</td></tr>`;
             } else {
+                const dash = '<span class="text-gray-300">—</span>';
                 rows.forEach(c => {
+                    const wash = isWashClaim(c) && (c.empNo || '').trim() && (c.date || '');
+                    const wc = wash ? (washCounts[washMonthKey(c)] || 0) : 0;
+                    const flag = wash && wc > 2;
                     const tr = document.createElement('tr');
+                    if (flag) tr.className = 'bg-red-50';
+                    const washBadge = flag
+                        ? ` <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800" title="Emp ${esc(c.empNo)} has ${wc} wash claims in ${esc((c.date || '').slice(0, 7))}">⚠ ${wc}× wash this month</span>`
+                        : '';
                     tr.innerHTML = `
                         <td class="px-6 py-3 whitespace-nowrap text-sm text-gray-700">${esc(c.date)}</td>
+                        <td class="px-6 py-3 whitespace-nowrap text-sm text-gray-700">${c.empNo ? esc(c.empNo) : dash}</td>
+                        <td class="px-6 py-3 whitespace-nowrap text-sm text-gray-700">${c.section ? esc(c.section) : dash}</td>
                         <td class="px-6 py-3 whitespace-nowrap text-sm text-gray-700">${esc(c.location)}</td>
-                        <td class="px-6 py-3 whitespace-nowrap text-sm text-gray-700">${c.locationId ? locationBadge(c.locationId) : '<span class="text-gray-300">—</span>'}</td>
-                        <td class="px-6 py-3 text-sm text-gray-700">${esc(c.expenseFor)}</td>
+                        <td class="px-6 py-3 whitespace-nowrap text-sm text-gray-700">${c.locationId ? locationBadge(c.locationId) : dash}</td>
+                        <td class="px-6 py-3 text-sm text-gray-700">${esc(c.expenseFor)}${washBadge}</td>
                         <td class="px-6 py-3 whitespace-nowrap text-sm text-gray-900 text-right font-medium">${fmtAmount(c.amount)}</td>
                         <td class="px-6 py-3 whitespace-nowrap text-sm text-right">
+                            <button class="edit-claim text-[#111111] hover:underline font-medium mr-3" data-id="${c.id}">Edit</button>
                             <button class="delete-claim text-red-600 hover:text-red-800 font-medium" data-id="${c.id}">Delete</button>
                         </td>`;
                     claimsTableBody.appendChild(tr);
@@ -2880,36 +2998,153 @@
             }
         });
 
-        // Claims: add
+        // Claims: multi-row (batch) entry
+        const claimEntryRowsEl = document.getElementById('claim-entry-rows');
+        const buildClaimEntryRow = (preDate) => {
+            const row = document.createElement('div');
+            row.className = 'claim-entry-row relative bg-gray-50 border border-gray-200 rounded-md p-3';
+            row.innerHTML = `
+                <button type="button" class="remove-claim-row absolute top-2 right-2 h-6 w-6 flex items-center justify-center rounded-full text-gray-400 hover:text-red-600 hover:bg-red-50" title="Remove this row">&times;</button>
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 pr-6">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 mb-1">Date</label>
+                        <input type="date" class="ce-date block w-full rounded-md border-gray-300 shadow-sm focus:border-[#374151] focus:ring-[#374151] text-sm" value="${preDate || ''}">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 mb-1">Emp #</label>
+                        <input type="text" class="ce-emp block w-full rounded-md border-gray-300 shadow-sm focus:border-[#374151] focus:ring-[#374151] text-sm" placeholder="e.g., 10452">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 mb-1">Section</label>
+                        <input type="text" list="section-options" class="ce-section block w-full rounded-md border-gray-300 shadow-sm focus:border-[#374151] focus:ring-[#374151] text-sm" placeholder="e.g., Operations">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 mb-1">Location</label>
+                        <select class="ce-site block w-full rounded-md border-gray-300 shadow-sm focus:border-[#374151] focus:ring-[#374151] text-sm"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 mb-1">Place / vendor</label>
+                        <input type="text" list="claim-location-options" class="ce-place block w-full rounded-md border-gray-300 shadow-sm focus:border-[#374151] focus:ring-[#374151] text-sm" placeholder="e.g., Car wash, garage">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 mb-1">Expense for</label>
+                        <input type="text" class="ce-expense block w-full rounded-md border-gray-300 shadow-sm focus:border-[#374151] focus:ring-[#374151] text-sm" placeholder="e.g., Vehicle wash, fuel">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 mb-1">Amount</label>
+                        <input type="number" step="0.01" min="0" class="ce-amount block w-full rounded-md border-gray-300 shadow-sm focus:border-[#374151] focus:ring-[#374151] text-sm" placeholder="0.00">
+                    </div>
+                </div>`;
+            fillLocationSelect(row.querySelector('.ce-site'), '', { none: true, noneLabel: 'No location' });
+            return row;
+        };
+        const ensureClaimRows = () => {
+            if (claimEntryRowsEl && claimEntryRowsEl.children.length === 0) {
+                claimEntryRowsEl.appendChild(buildClaimEntryRow(todayStr()));
+            }
+        };
+        document.getElementById('add-claim-row').addEventListener('click', () => {
+            claimEntryRowsEl.appendChild(buildClaimEntryRow(todayStr()));
+        });
+        claimEntryRowsEl.addEventListener('click', (e) => {
+            const rm = e.target.closest('.remove-claim-row');
+            if (!rm) return;
+            const row = rm.closest('.claim-entry-row');
+            if (row) row.remove();
+            ensureClaimRows(); // never leave zero rows
+        });
+        ensureClaimRows();
+
         addClaimForm.addEventListener('submit', (e) => {
             e.preventDefault();
-            const date = document.getElementById('new-claim-date').value;
-            const location = document.getElementById('new-claim-location').value.trim();
-            const expenseFor = document.getElementById('new-claim-expense').value.trim();
-            const amount = parseFloat(document.getElementById('new-claim-amount').value);
-            const siteEl = document.getElementById('new-claim-site');
-            const locationId = siteEl ? siteEl.value : '';
-            if (!date || !location || !expenseFor || isNaN(amount)) return;
-            const newId = claimsData.length > 0 ? Math.max(...claimsData.map(c => c.id)) + 1 : 1;
-            claimsData.push({ id: newId, date: date, location: location, locationId: locationId, expenseFor: expenseFor, amount: amount });
+            const rowEls = [...claimEntryRowsEl.querySelectorAll('.claim-entry-row')];
+            const parsed = [];
+            let invalid = 0;
+            rowEls.forEach(row => {
+                const date = row.querySelector('.ce-date').value;
+                const empNo = row.querySelector('.ce-emp').value.trim();
+                const section = row.querySelector('.ce-section').value.trim();
+                const locationId = row.querySelector('.ce-site').value || '';
+                const place = row.querySelector('.ce-place').value.trim();
+                const expenseFor = row.querySelector('.ce-expense').value.trim();
+                const amountRaw = row.querySelector('.ce-amount').value;
+                const amount = parseFloat(amountRaw);
+                const anyFilled = date || empNo || section || locationId || place || expenseFor || amountRaw;
+                if (!anyFilled) return; // skip blank rows
+                if (!date || !place || !expenseFor || isNaN(amount)) {
+                    invalid++; row.classList.add('ring-1', 'ring-red-400');
+                    return;
+                }
+                row.classList.remove('ring-1', 'ring-red-400');
+                parsed.push({ date, empNo, section, locationId, location: place, expenseFor, amount });
+            });
+            if (invalid) { showToast(`${invalid} row(s) need Date, Place, Expense and Amount. Fix the highlighted rows.`, true); return; }
+            if (parsed.length === 0) { showToast('Nothing to save. Fill at least one row.', true); return; }
+            let nextId = claimsData.length > 0 ? Math.max(...claimsData.map(c => c.id)) + 1 : 1;
+            parsed.forEach(p => claimsData.push({ id: nextId++, date: p.date, empNo: p.empNo, section: p.section, location: p.location, locationId: p.locationId, expenseFor: p.expenseFor, amount: p.amount }));
             saveDataToFirebase();
-            addClaimForm.reset();
+            claimEntryRowsEl.innerHTML = '';
+            ensureClaimRows();
             refreshLocationSelectors();
-            showToast('Claim logged.');
+            renderClaims();
+            showToast(`${parsed.length} claim${parsed.length === 1 ? '' : 's'} logged.`);
         });
 
-        // Claims: delete
+        // Claims: edit + delete
+        const claimEditModal = document.getElementById('claim-edit-modal');
+        const openClaimEditor = (id) => {
+            const c = claimsData.find(x => x.id === id);
+            if (!c) return;
+            document.getElementById('claim-edit-id').value = c.id;
+            document.getElementById('claim-edit-date').value = c.date || '';
+            document.getElementById('claim-edit-emp').value = c.empNo || '';
+            document.getElementById('claim-edit-section').value = c.section || '';
+            document.getElementById('claim-edit-place').value = c.location || '';
+            document.getElementById('claim-edit-expense').value = c.expenseFor || '';
+            document.getElementById('claim-edit-amount').value = (c.amount != null ? c.amount : '');
+            fillLocationSelect(document.getElementById('claim-edit-site'), c.locationId || '', { none: true, noneLabel: 'No location' });
+            claimEditModal.classList.remove('hidden');
+        };
+        const closeClaimEditor = () => { claimEditModal.classList.add('hidden'); document.getElementById('claim-edit-id').value = ''; };
         claimsTableBody.addEventListener('click', (e) => {
+            const editBtn = e.target.closest('.edit-claim');
+            if (editBtn) { openClaimEditor(parseInt(editBtn.dataset.id)); return; }
             const delBtn = e.target.closest('.delete-claim');
             if (delBtn) {
                 const idToDelete = parseInt(delBtn.dataset.id);
                 if (confirm('Delete this claim?')) {
                     claimsData = claimsData.filter(c => c.id !== idToDelete);
                     saveDataToFirebase();
+                    renderClaims();
                     showToast('Claim deleted.');
                 }
             }
         });
+        document.getElementById('claim-edit-save').addEventListener('click', () => {
+            const id = parseInt(document.getElementById('claim-edit-id').value);
+            const c = claimsData.find(x => x.id === id);
+            if (!c) { closeClaimEditor(); return; }
+            const date = document.getElementById('claim-edit-date').value;
+            const place = document.getElementById('claim-edit-place').value.trim();
+            const expenseFor = document.getElementById('claim-edit-expense').value.trim();
+            const amount = parseFloat(document.getElementById('claim-edit-amount').value);
+            if (!date || !place || !expenseFor || isNaN(amount)) { showToast('Date, Place, Expense and Amount are required.', true); return; }
+            c.date = date;
+            c.empNo = document.getElementById('claim-edit-emp').value.trim();
+            c.section = document.getElementById('claim-edit-section').value.trim();
+            c.locationId = document.getElementById('claim-edit-site').value || '';
+            c.location = place;
+            c.expenseFor = expenseFor;
+            c.amount = amount;
+            saveDataToFirebase();
+            closeClaimEditor();
+            renderClaims();
+            refreshLocationSelectors();
+            showToast('Claim updated.');
+        });
+        document.getElementById('claim-edit-cancel').addEventListener('click', closeClaimEditor);
+        claimEditModal.addEventListener('click', (e) => { if (e.target.dataset.close) closeClaimEditor(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !claimEditModal.classList.contains('hidden')) closeClaimEditor(); });
 
         // Claims: filters
         claimSearchEl.addEventListener('input', () => { claimFilters.search = claimSearchEl.value; renderClaims(); });
@@ -3180,9 +3415,9 @@
         claimDownloadBtn.addEventListener('click', () => {
             const rows = getFilteredClaims().slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
             if (rows.length === 0) { showToast('No claims match the current filters.', true); return; }
-            const out = [['Date', 'Location', 'Expense for', 'Amount']];
-            rows.forEach(c => out.push([c.date || '', c.location || '', c.expenseFor || '', c.amount]));
-            out.push(['', '', 'TOTAL', rows.reduce((s, c) => s + (Number(c.amount) || 0), 0)]);
+            const out = [['Date', 'Emp #', 'Section', 'Place', 'Location', 'Expense for', 'Amount']];
+            rows.forEach(c => out.push([c.date || '', c.empNo || '', c.section || '', c.location || '', locationLabel(c.locationId) || '', c.expenseFor || '', c.amount]));
+            out.push(['', '', '', '', '', 'TOTAL', rows.reduce((s, c) => s + (Number(c.amount) || 0), 0)]);
             downloadCSV(`official-claims${rangeLabel(claimFilters.from, claimFilters.to)}.csv`, out);
             showToast('Claims report downloaded.');
         });
